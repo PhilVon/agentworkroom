@@ -1,0 +1,29 @@
+{
+  "name": "agentworkroom-engine-bravo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AgentWorkroom engine (Team Bravo): machine-wide live state of AI coding agents.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "agentworkroom": "dist/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prestart": "tsc -p tsconfig.json",
+    "start": "node dist/cli.js",
+    "dev": "tsx src/cli.ts",
+    "demo": "npm start -- --demo",
+    "install-hooks": "node dist/cli.js install-hooks",
+    "uninstall-hooks": "node dist/cli.js uninstall-hooks",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "@types/ws": "^8.5.12",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentWorkroom</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='2' width='14' height='9' rx='1.5' fill='%232a3644' stroke='%2356b4e9'/%3E%3Crect x='6' y='11' width='4' height='2' fill='%2356b4e9'/%3E%3Crect x='3' y='13' width='10' height='1.5' rx='.5' fill='%2356b4e9'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-density="comfortable">
+<header id="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>AgentWorkroom</h1>
+      <div class="sub-brand">ops floor · watch only</div>
+    </div>
+    <button id="conn" class="conn connecting" title="WebSocket"><i></i><span>connecting…</span></button>
+  </div>
+
+  <div class="kpis" role="group" aria-label="Floor KPIs">
+    <div class="kpi" id="k-active"><b>–</b><span class="sub"></span><label>active agents</label></div>
+    <div class="kpi" id="k-wait"><b>–</b><span class="sub"></span><label>⏸ waiting on you</label></div>
+    <div class="kpi" id="k-projects"><b>–</b><span class="sub"></span><label>active projects</label></div>
+    <div class="kpi" id="k-tokens"><b>–</b><span class="sub"></span><label>tokens / min</label></div>
+    <div class="kpi" id="k-tools"><b>–</b><span class="sub"></span><label>tool calls / min</label></div>
+    <div class="kpi" id="k-cost"><b>–</b><span class="sub"></span><label>cost today</label></div>
+  </div>
+
+  <div class="breakdown">
+    <div class="bd-row"><span class="bd-l">status</span><div class="bar" id="bar-status"></div></div>
+    <div class="legend" id="leg-status"></div>
+    <div class="bd-row"><span class="bd-l">vendor</span><div class="bar" id="bar-vendor"></div></div>
+    <div class="legend" id="leg-vendor"></div>
+  </div>
+
+  <div class="feed" id="feed" aria-live="off">
+    <div class="feed-head"><span>● floor feed</span><span class="paused-l">paused</span><span id="feed-rate">0.0 ev/s</span></div>
+    <ol id="feed-list"><li class="nil">No activity yet</li></ol>
+  </div>
+</header>
+
+<nav id="toolbar">
+  <label class="search"><span aria-hidden="true">⌕</span>
+    <input id="search" type="search" placeholder="Search desks, projects, tools…" autocomplete="off" spellcheck="false" aria-label="Search (/)">
+    <kbd>/</kbd></label>
+  <button id="filter-toggle" class="tb-btn" aria-expanded="false" aria-controls="filters">⚲ Filters <span id="f-count" class="count"></span> <kbd>f</kbd></button>
+  <label class="tb-check"><input type="checkbox" id="f-hide"> hide idle/done <kbd>h</kbd></label>
+  <button id="f-clear" class="tb-btn ghost" hidden>clear filters</button>
+  <span class="spacer"></span>
+  <span id="shown" class="shown"></span>
+  <button id="density" class="tb-btn" aria-pressed="false">▥ comfortable</button>
+  <button id="help-btn" class="tb-btn ghost" title="Keyboard shortcuts (?)">?</button>
+</nav>
+<div id="filters" class="filters" role="region" aria-label="Filters">
+  <div class="fgroup"><span class="fl">vendor</span><div id="f-vendor" class="chips"></div></div>
+  <div class="fgroup"><span class="fl">status</span><div id="f-status" class="chips"></div></div>
+  <div class="fgroup"><span class="fl">project</span><select id="f-project"><option value="">All projects</option></select></div>
+</div>
+
+<main id="floor" aria-label="Office floor"></main>
+
+<div id="empty" data-mode="loading">
+  <div class="e-room" aria-hidden="true"><div class="e-desk"></div><div class="e-desk"></div><div class="e-desk"></div></div>
+  <div class="e-msg e-loading"><h2>Connecting to the floor…</h2><p>Waiting for the first snapshot from the engine.</p></div>
+  <div class="e-msg e-none"><h2>The office is empty</h2><p>No AI coding agents have been active in the recency window.<br>Start Claude Code, Codex or Gemini CLI anywhere on this machine and a desk will light up here.</p></div>
+  <div class="e-msg e-filtered"><h2>No desks match</h2><p>Every agent on the floor is hidden by the current search or filters.</p><button class="tb-btn" data-clear>Clear filters</button></div>
+</div>
+
+<aside id="drawer" aria-hidden="true" aria-label="Agent detail">
+  <div id="drawer-body"></div>
+</aside>
+
+<div id="help" class="help" hidden>
+  <h3>Keyboard</h3>
+  <dl><dt><kbd>/</kbd></dt><dd>search</dd><dt><kbd>f</kbd></dt><dd>filters panel</dd><dt><kbd>h</kbd></dt><dd>hide idle / done</dd>
+  <dt><kbd>d</kbd></dt><dd>compact / comfortable</dd><dt><kbd>Esc</kbd></dt><dd>close drawer · clear search</dd>
+  <dt><kbd>Enter</kbd></dt><dd>open focused desk</dd><dt><kbd>p</kbd></dt><dd>perf HUD</dd><dt><kbd>?</kbd></dt><dd>this help</dd></dl>
+  <h3>Legend</h3>
+  <dl class="lgd"><dt class="s-tool">▶ TOOL</dt><dd>running a tool</dd><dt class="s-thinking">◐ THINK</dt><dd>model generating</dd>
+  <dt class="s-waiting_user">⏸ WAIT</dt><dd>human's move</dd><dt class="s-error">✕ ERROR</dt><dd>last result errored</dd>
+  <dt class="s-idle">○ IDLE</dt><dd>no activity &gt; idle threshold</dd><dt class="s-done">✓ DONE</dt><dd>finished</dd>
+  <dt>⚒ n</dt><dd>tool calls</dd><dt>✕n ⇣n ⑂n</dt><dd>errors · compactions · subagents</dd><dt>n/m</dt><dd>tokens/min (in+out+cache write, last 60 s)</dd></dl>
+</div>
+<div id="perf" class="perf" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

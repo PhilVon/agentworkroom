@@ -1,0 +1,13 @@
+{
+  "name": "agentworkroom-bravo-web-dev",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only tooling for the Team BRAVO floor UI (no dependencies).",
+  "scripts": {
+    "mock": "node mock-server.mjs",
+    "mock:100": "node mock-server.mjs --agents 100",
+    "mock:empty": "node mock-server.mjs --empty",
+    "shot": "node shot.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
