@@ -4,8 +4,12 @@
   "private": true,
   "description": "A live, watch-only office floor of every AI coding agent and subagent on this machine (Claude Code, Codex, Gemini CLI).",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "bin": { "agentworkroom": "dist/src/cli.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agentworkroom": "dist/src/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prestart": "npm run build --silent",
@@ -15,7 +19,9 @@
     "uninstall-hooks": "npm run build --silent && node dist/src/cli.js uninstall-hooks",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "npm run build --silent",
-    "test": "node --test --test-concurrency=1 \"dist/test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"dist/test/*.test.js\"",
+    "build:exe": "node scripts/build-exe.mjs",
+    "build:installer": "node scripts/build-exe.mjs && node scripts/build-installer.mjs"
   },
   "dependencies": {
     "ws": "^8.18.0"
@@ -23,6 +29,8 @@
   "devDependencies": {
     "@types/node": "^22.7.0",
     "@types/ws": "^8.5.12",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
     "typescript": "^5.6.0"
   }
 }

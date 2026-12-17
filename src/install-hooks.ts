@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { codeDir, isPackaged } from "./runtime.js";
 
 /**
  * Opt-in hook installer for Claude Code. Writes ONLY when run explicitly by the user.
@@ -18,6 +18,9 @@ export const EXTENDED_EVENTS = ["SubagentStart", "PermissionRequest", "PostToolU
 const TOOL_EVENTS = new Set(["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"]);
 export const FORWARDER_NAME = "agentworkroom-forward.cjs";
 
+/** The packaged build's forwarder: `"…/AgentWorkroom.exe" forward --port N`. */
+const PACKAGED_FORWARD = /agentworkroom(\.exe)?"?\s+forward\b/i;
+
 type R = Record<string, any>;
 
 export function defaultSettingsPath(): string {
@@ -26,21 +29,23 @@ export function defaultSettingsPath(): string {
 
 export function forwarderPath(): string {
   // src/, dist/src/ or dist/: walk up to the package root that holds hooks/
-  let dir = path.dirname(fileURLToPath(import.meta.url));
+  let dir = codeDir();
   for (let i = 0; i < 4; i++) {
     const p = path.join(dir, "hooks", FORWARDER_NAME);
     if (fs.existsSync(p)) return p;
     dir = path.dirname(dir);
   }
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", FORWARDER_NAME);
+  return path.resolve(codeDir(), "..", "..", "hooks", FORWARDER_NAME);
 }
 
 export function hookCommand(port: number, fwd = forwarderPath()): string {
+  // The installed app forwards with its own executable, so hooks need no Node install.
+  if (isPackaged()) return `"${process.execPath.replace(/\\/g, "/")}" forward --port ${port}`;
   return `node "${fwd.replace(/\\/g, "/")}" --port ${port}`;
 }
 
 function isOurs(h: R): boolean {
-  return typeof h?.command === "string" && h.command.includes(FORWARDER_NAME);
+  return typeof h?.command === "string" && (h.command.includes(FORWARDER_NAME) || PACKAGED_FORWARD.test(h.command));
 }
 
 export interface HookChange { event: string; action: "added" | "updated" | "removed" }
@@ -77,8 +82,13 @@ export function mergeHooks(settings: R, command: string, events: readonly string
   return { settings: out, changes };
 }
 
-/** Pure removal of our entries; leaves everything else (including other hooks on the same events) untouched. */
-export function removeHooks(settings: R): { settings: R; changes: HookChange[] } {
+/**
+ * Pure removal of our entries. With `onlyExe`, only entries that run that executable are
+ * removed (the installed app's uninstaller must not remove hooks of a source checkout).
+ */
+export function removeHooks(settings: R, onlyExe?: string): { settings: R; changes: HookChange[] } {
+  const exe = onlyExe?.replace(/\\/g, "/").toLowerCase();
+  const mine = (h: R) => isOurs(h) && (!exe || String(h.command).replace(/\\/g, "/").toLowerCase().includes(exe));
   const out: R = structuredClone(settings ?? {});
   const changes: HookChange[] = [];
   if (!out.hooks || typeof out.hooks !== "object") return { settings: out, changes };
@@ -90,7 +100,7 @@ export function removeHooks(settings: R): { settings: R; changes: HookChange[] }
     for (const g of groups) {
       if (Array.isArray(g?.hooks)) {
         const before = g.hooks.length;
-        g.hooks = g.hooks.filter((h: R) => !isOurs(h));
+        g.hooks = g.hooks.filter((h: R) => !mine(h));
         if (g.hooks.length !== before) removed = true;
         if (g.hooks.length === 0 && before > 0) continue; // group existed only for us
       }
@@ -147,11 +157,11 @@ export function installHooks(opts: { settingsPath?: string; port?: number; event
   return { changed: true, backup, changes, settingsPath };
 }
 
-export function uninstallHooks(opts: { settingsPath?: string; dryRun?: boolean } = {}): ApplyResult {
+export function uninstallHooks(opts: { settingsPath?: string; dryRun?: boolean; onlyExe?: string } = {}): ApplyResult {
   const settingsPath = opts.settingsPath ?? defaultSettingsPath();
   if (!fs.existsSync(settingsPath)) return { changed: false, changes: [], settingsPath };
   const current = readSettings(settingsPath);
-  const { settings, changes } = removeHooks(current);
+  const { settings, changes } = removeHooks(current, opts.onlyExe);
   if (!changes.length || opts.dryRun) return { changed: false, changes, settingsPath };
   const backup = writeWithBackup(settingsPath, settings);
   return { changed: true, backup, changes, settingsPath };

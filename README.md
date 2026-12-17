@@ -8,6 +8,31 @@ is an agent, and subagents sit at desks beside the parent that spawned them.
 It is **watch-only**: it never sends anything to an agent, stops one or steers one.
 It binds to `127.0.0.1` only, makes no network calls out and sends no telemetry.
 
+## Install (Windows)
+
+Download `AgentWorkroom-Setup-<version>.exe` from the
+[latest release](https://github.com/PhilVon/agentworkroom/releases/latest) and run it.
+
+- **Per-user install**, no admin prompt, into `%LOCALAPPDATA%\Programs\AgentWorkroom`. No Node.js needed: `AgentWorkroom.exe` carries its own runtime.
+- **Start menu → AgentWorkroom** starts the server and opens the floor in your browser. The console window *is* the server; close it to stop. Launching it again while it runs just opens the browser.
+- **Optional tasks** in the installer (all off by default): desktop shortcut, start at sign-in (minimised), and *install Claude Code hooks*.
+- **Uninstalling** (Apps & features) stops the server and removes only the hooks that point at the installed exe, after backing up `settings.json`. Hooks installed from a source checkout are left alone.
+- The exe is **not code-signed**, so Windows SmartScreen may warn on first run ("More info → Run anyway").
+
+A portable zip (`AgentWorkroom-<version>-win-x64.zip`) is attached to each release too: unzip anywhere and run `AgentWorkroom.exe --open`.
+The installed exe takes the same options as `npm start`, e.g. `AgentWorkroom.exe install-hooks --extended`.
+
+### Building the installer
+
+```powershell
+npm install
+npm run build:installer   # -> build/app/AgentWorkroom.exe and build/installer/AgentWorkroom-Setup-<version>.exe
+```
+
+Needs Inno Setup 6 (`winget install --id JRSoftware.InnoSetup --scope user`). `npm run build:exe` alone builds the
+portable app folder. The exe is a [Node single executable application](https://nodejs.org/api/single-executable-applications.html)
+of the esbuild bundle, built from whichever Node runs the script (22+).
+
 ## Quick start
 
 ```sh

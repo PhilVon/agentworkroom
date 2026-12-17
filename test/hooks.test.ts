@@ -173,3 +173,21 @@ test("hooks drive status but add nothing to the timeline, except a Notification'
   assert.equal(evs[0].kind, "status");
   assert.equal(rec.a.waitingReason, "permission");
 });
+
+test("an installed-app forwarder entry is recognised: merge updates it, removal deletes it", () => {
+  const exeCmd = '"C:/Users/x/AppData/Local/Programs/AgentWorkroom/AgentWorkroom.exe" forward --port 4777';
+  const settings = { hooks: { Stop: [{ hooks: [{ type: "command", command: exeCmd, timeout: 2 }, { type: "command", command: "other-tool" }] }] } };
+  const merged = mergeHooks(settings, hookCommand(4777, "/x/hooks/agentworkroom-forward.cjs"), ["Stop"]);
+  assert.deepEqual(merged.changes, [{ event: "Stop", action: "updated" }]);
+  assert.equal(merged.settings.hooks.Stop[0].hooks.length, 2);
+  const removed = removeHooks(settings);
+  assert.deepEqual(removed.settings.hooks.Stop[0].hooks.map((h: { command: string }) => h.command), ["other-tool"]);
+});
+
+test("uninstall scoped to one executable leaves a source checkout's hooks alone", () => {
+  const exeCmd = '"C:/Users/x/AppData/Local/Programs/AgentWorkroom/AgentWorkroom.exe" forward --port 4777';
+  const devCmd = 'node "D:/dev/agentworkroom/hooks/agentworkroom-forward.cjs" --port 4777';
+  const settings = { hooks: { Stop: [{ hooks: [{ type: "command", command: exeCmd }] }, { hooks: [{ type: "command", command: devCmd }] }] } };
+  const r = removeHooks(settings, "C:\\Users\\x\\AppData\\Local\\Programs\\AgentWorkroom\\AgentWorkroom.exe");
+  assert.deepEqual(r.settings.hooks.Stop.map((g: { hooks: { command: string }[] }) => g.hooks[0].command), [devCmd]);
+});

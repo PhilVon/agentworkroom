@@ -8,3 +8,4 @@ dist/
 .kanban/pid
 .kanban/port
 docs/screenshots/real-data*.png
+build/

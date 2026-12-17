@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { createAdapters } from "./adapters/index.js";
 import { Demo } from "./demo.js";
 import { describe, installHooks, uninstallHooks } from "./install-hooks.js";
 import { createServer } from "./server.js";
 import { Store } from "./store.js";
 import { Watcher } from "./watcher.js";
+import { runForward } from "./forward.js";
+import { codeDir, openBrowser } from "./runtime.js";
 
 const HELP = `AgentWorkroom: a live, watch-only office floor of every AI coding agent on this machine
 
@@ -31,6 +32,8 @@ Server options:
   --codex-root <dir>    override ~/.codex/sessions      (--no-codex)
   --gemini-root <dir>   override ~/.gemini/tmp          (--no-gemini)
   --web <dir>           static UI directory (default <package>/web)
+  --open                open the floor in your browser once ready (or, if already
+                        running, just open it)
 
 Hook options:
   --settings <path>     settings file (default ~/.claude/settings.json)
@@ -38,6 +41,8 @@ Hook options:
   --extended            also register SubagentStart, PermissionRequest, PostToolUseFailure
                         (newer events: check your Claude Code version supports them)
   --dry-run             print what would change, write nothing
+  --this-exe            uninstall-hooks: only remove entries that run this executable
+                        (used by the installed app's uninstaller)
 `;
 
 function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string | boolean> } {
@@ -66,11 +71,22 @@ async function main(): Promise<void> {
   }
   const port = numFlag(flags.port, Number(process.env.AGENTWORKROOM_PORT) || 4777);
 
+  if (cmd === "forward") {
+    runForward(port);
+    return;
+  }
+  if (flags.open && cmd === "serve" && (await alreadyRunning(port))) {
+    // a second launch (e.g. the Start menu shortcut clicked again): just show the floor
+    console.log(`AgentWorkroom is already running on http://127.0.0.1:${port}`);
+    openBrowser(`http://127.0.0.1:${port}/`);
+    return;
+  }
+
   if (cmd === "install-hooks" || cmd === "uninstall-hooks") {
     const settingsPath = typeof flags.settings === "string" ? path.resolve(flags.settings) : undefined;
     const dryRun = flags["dry-run"] === true;
     try {
-      const r = cmd === "install-hooks" ? installHooks({ settingsPath, port, dryRun, extended: flags.extended === true }) : uninstallHooks({ settingsPath, dryRun });
+      const r = cmd === "install-hooks" ? installHooks({ settingsPath, port, dryRun, extended: flags.extended === true }) : uninstallHooks({ settingsPath, dryRun, onlyExe: flags["this-exe"] === true ? process.execPath : undefined });
       console.log(describe(r, cmd === "install-hooks" ? "install" : "uninstall", dryRun));
       if (cmd === "install-hooks" && r.changes.length && !dryRun) console.log("Restart running Claude Code sessions to pick up the hooks. Undo with: uninstall-hooks");
     } catch (e) {
@@ -94,7 +110,7 @@ async function main(): Promise<void> {
     windowHours,
     maxAgents: numFlag(flags["max-agents"], 600),
   });
-  const here = path.dirname(fileURLToPath(import.meta.url));
+  const here = codeDir();
   const webDir = typeof flags.web === "string" ? path.resolve(flags.web) : findWeb(here);
 
   let watcher: Watcher | undefined;
@@ -139,6 +155,7 @@ async function main(): Promise<void> {
     console.log(`AgentWorkroom on http://127.0.0.1:${port}  (${flags.demo ? "demo" : `window ${windowHours}h`})`);
     console.log(`  ready in ${ms} ms; ${f.projects.length} projects, ${f.agents.length} agents` +
       (s ? `; ${s.filesLoaded}/${s.filesScanned} files loaded, ${Math.round((s.bytesRead ?? 0) / 1048576)} MB read` : ""));
+    if (flags.open) openBrowser(`http://127.0.0.1:${port}/`);
   });
   const shutdown = async () => {
     watcher?.stop();
@@ -155,6 +172,16 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
+/** True when an AgentWorkroom server already answers on this port. */
+async function alreadyRunning(port: number): Promise<boolean> {
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(800) });
+    return r.ok && typeof (await r.json())?.uptimeS === "number";
+  } catch {
+    return false;
+  }
+}
 
 /** <package>/web, found by walking up from src/ or dist/src/. */
 function findWeb(here: string): string {
