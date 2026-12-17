@@ -53,24 +53,21 @@ export function ingestClaudeHook(store: Store, payload: unknown, poke?: (file: s
   const set = (status: AgentStatus, detail?: string, reason?: WaitingReason, tool?: CurrentTool) => {
     if (!ambiguous) store.setStatus(rec, status, ts, { hook: true, detail, reason, tool });
   };
-  const hook = (summary: string) =>
-    store.event(rec, "hook", `${ev}${summary ? `: ${summary}` : ""}${ambiguous ? " (from a subagent?)" : ""}`, ts, typeof p.tool_name === "string" ? p.tool_name : undefined);
+  // Hooks only drive status. They are not logged to the timeline: the transcript already
+  // records the same tool calls and turn ends, so hook lines were pure duplicates.
   const toolName = typeof p.tool_name === "string" ? p.tool_name : "tool";
 
   switch (ev) {
     case "SessionStart":
-      hook(String(p.source ?? ""));
       if (typeof p.model === "string") rec.a.model = p.model;
       set("waiting_user", `session ${p.source ?? "started"}`, "input");
       break;
     case "UserPromptSubmit":
       if (typeof p.prompt === "string") rec.a.lastUserPrompt = oneLine(p.prompt, 240);
-      hook("");
       set("thinking", "prompt submitted");
       break;
     case "PreToolUse": {
       const summary = summarizeTool(toolName, p.tool_input, rec.cwd);
-      hook(`${toolName}${summary ? ` ${summary}` : ""}`);
       const tool: CurrentTool = { name: toolName, summary, startedAt: ts };
       if (typeof p.tool_use_id === "string") tool.id = p.tool_use_id;
       if (/^askuserquestion$/i.test(toolName)) set("waiting_user", "asked you a question", "question");
@@ -79,15 +76,12 @@ export function ingestClaudeHook(store: Store, payload: unknown, poke?: (file: s
       break;
     }
     case "PermissionRequest":
-      hook(toolName);
       set("waiting_user", `permission prompt${p.tool_name ? ` for ${p.tool_name}` : ""}`, "permission");
       break;
     case "PostToolUse":
-      hook(toolName);
       set("thinking", `${toolName} finished`);
       break;
     case "PostToolUseFailure":
-      hook(`${toolName} ${oneLine(p.error ?? "", 120)}`.trim());
       if (!ambiguous) {
         rec.a.lastError = oneLine(`${toolName}: ${p.error ?? "failed"}`, 200);
         rec.a.lastErrorAt = ts;
@@ -96,7 +90,6 @@ export function ingestClaudeHook(store: Store, payload: unknown, poke?: (file: s
       break;
     case "Notification": {
       const type = String(p.notification_type ?? "");
-      hook(oneLine(p.message ?? type, 160));
       if (type === "auth_success") break;
       const [reason, detail]: [WaitingReason, string] =
         type === "permission_prompt" ? ["permission", "permission prompt"]
@@ -105,30 +98,27 @@ export function ingestClaudeHook(store: Store, payload: unknown, poke?: (file: s
         : /permission/i.test(String(p.message ?? "")) ? ["permission", "permission prompt"]
         : ["input", oneLine(p.message ?? "notification", 80)];
       set("waiting_user", detail, reason);
+      // the one hook with information the transcript lacks: what the prompt is asking
+      if (!ambiguous) store.event(rec, "status", oneLine(p.message ?? detail, 160), ts);
       break;
     }
     case "Stop":
-      hook("");
       if (rec.a.kind === "subagent") set("done", "finished");
       else set("waiting_user", "turn ended", "turn_end");
       break;
     case "SubagentStart":
-      store.event(session, "subagent_start", String(p.agent_type ?? "subagent"), ts);
       if (rec !== session) set("thinking", "subagent started");
       break;
     case "SubagentStop":
       if (rec !== session) store.done(rec, ts, "subagent stopped", true);
-      else hook("");
       break;
     case "PreCompact":
-      hook(String(p.trigger ?? ""));
       break;
     case "SessionEnd":
-      hook(String(p.reason ?? ""));
       store.done(session, ts, `session ended${p.reason ? ` (${p.reason})` : ""}`, true);
       break;
     default:
-      hook("");
+      break;
   }
   store.touch(rec, ts);
   if (rec !== session) store.touch(session, ts);

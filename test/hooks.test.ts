@@ -157,3 +157,19 @@ test("forwarder: posts stdin to the server, and fails open fast when nothing lis
   assert.equal(dead.stdout, "");
   assert.ok(Date.now() - t0 < 3000);
 });
+
+test("hooks drive status but add nothing to the timeline, except a Notification's message", () => {
+  const sid = "hook-timeline-1";
+  ingestClaudeHook(store, { session_id: sid, hook_event_name: "UserPromptSubmit", prompt: "hi" });
+  ingestClaudeHook(store, { session_id: sid, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } });
+  ingestClaudeHook(store, { session_id: sid, hook_event_name: "PostToolUse", tool_name: "Bash" });
+  ingestClaudeHook(store, { session_id: sid, hook_event_name: "Stop" });
+  const rec = store.get(`claude:${sid}`)!;
+  assert.equal(rec.a.status, "waiting_user");
+  assert.equal(rec.events.toArray().length, 0);
+  ingestClaudeHook(store, { session_id: sid, hook_event_name: "Notification", notification_type: "permission_prompt", message: "Claude needs your permission to use Bash" });
+  const evs = rec.events.toArray();
+  assert.equal(evs.length, 1);
+  assert.equal(evs[0].kind, "status");
+  assert.equal(rec.a.waitingReason, "permission");
+});

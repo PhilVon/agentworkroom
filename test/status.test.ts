@@ -182,7 +182,7 @@ test("tool hooks without agent_id while a sync subagent works do not overwrite t
   ingestClaudeHook(store, { session_id: SID, hook_event_name: "PreToolUse", tool_name: "Grep", tool_input: { pattern: "x" } });
   assert.equal(st().status, "tool");
   assert.equal(st().currentTool?.name, "Agent");
-  assert.ok(store.get(S)!.events.toArray().some((e) => /from a subagent\?/.test(e.summary)));
+  assert.ok(!store.get(S)!.events.toArray().some((e) => e.kind === "hook"), "hooks drive status only; they are not logged");
 });
 
 test("SessionEnd → done; a newer transcript record reopens the session", () => {

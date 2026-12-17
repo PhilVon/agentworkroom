@@ -410,7 +410,7 @@ class TranscriptHandler implements FileHandler {
     }
     if (r.origin?.kind === "task-notification" || /^\s*<task-notification/.test(text)) {
       // a background task finished; the model takes another turn
-      s.event(rec, "hook", "background task notification", ts);
+      s.event(rec, "status", "background task notification", ts);
       s.touch(rec, ts);
       s.setStatus(rec, "thinking", ts, { detail: "background task finished" });
       return;
