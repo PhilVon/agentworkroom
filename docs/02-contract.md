@@ -116,3 +116,101 @@ interface SourceStatus { vendor: string; root: string; ok: boolean; filesWatched
 Tool `summary` conventions: `Bash` → the command (first line, truncated);
 `Read/Edit/Write` → project-relative path; `Grep/Glob` → pattern; `Agent/Task` →
 description; `WebFetch/WebSearch` → url/query; MCP tools → `server › tool`.
+
+---
+
+## Extensions (v1.1, merged after the team review)
+
+All fields below are **optional and additive**: a UI written against the base contract
+keeps working, and a UI may rely on them only with a fallback. The root engine
+(`src/`) emits every one of them where the data exists; both team UIs' requests are
+covered. Types live in `src/types.ts` (marked `EXT`).
+
+### Floor
+
+```ts
+interface Floor {
+  // ...base fields...
+  recentEvents?: AgentEvent[]; // last ≤ 4 events of every agent (ascending seq): desk tickers and the
+                               // floor feed fill on the first frame instead of after the next event
+  idleAfterS?: number;         // silence after which waiting_user / error decay to idle (default 120)
+}
+```
+
+### Agent
+
+```ts
+type WaitingReason = "permission" | "question" | "plan" | "turn_end" | "interrupted" | "input" | string;
+
+interface Agent {
+  // ...base fields...
+  currentTool?: { name: string; summary: string; startedAt: string; id?: string }; // id = tool_use / call id
+
+  statusDetail?: string;        // one-line reason: "permission prompt: Bash", "waiting on subagent: <desc>",
+                                // "3 subagents working", "hit max output tokens", "error reply", ...
+  statusSource?: "transcript" | "hook" | "decay"; // where the current status came from
+  waitingReason?: WaitingReason; // while waiting_user (kept when it decays to idle)
+  lastError?: string;           // last tool/API error text (≤ 200 chars) — historic; show it prominently
+  lastErrorAt?: string;         //   only when status === "error"
+  pendingTools?: number;        // tool calls currently outstanding (parallel tool use)
+
+  rootId?: string;              // top-level session of this agent's tree (= id for sessions)
+  depth?: number;               // 0 session, 1 spawned by the session, 2+ nested spawns
+  childIds?: string[];          // known child agents
+  spawnedBy?: string;           // nested spawns: the agent that actually spawned this one
+                                //   (parentId stays the session so pods stay together)
+  parentToolUseId?: string;     // the spawner's Agent/Task tool_use id
+
+  contextLimitSource?: "vendor" | "model" | "observed" | "default";
+                                // vendor = reported by the CLI (Codex); model = implied by the model id;
+                                // observed = usage already exceeded 200k so it must be a 1M window;
+                                // default = assumed 200k. Treat anything but vendor as an estimate.
+  transcriptPath?: string;      // absolute path of the backing log file (local UI only; never ship it anywhere)
+  linesAdded?: number;          // Claude cost-state, when present
+  linesRemoved?: number;
+}
+```
+
+### FloorStats
+
+```ts
+interface FloorStats {
+  // ...base fields...
+  tokensPerMinByVendor?: Record<string, number>;
+  toolCallsPerMinByVendor?: Record<string, number>;
+  waitingCount?: number;        // agents with status waiting_user
+}
+```
+
+Rates (`tokensPerMin`, `toolCallsPerMin`, and the per-vendor maps) are a **sliding
+60-second window** (5 s buckets): tokens = input + output + cache writes
+(cache reads excluded, they would swamp the number); tool calls = `tool_start` events.
+
+### Status semantics (normative for the root engine)
+
+The engine keeps two timestamped signals per agent: the **transcript** signal and
+the **hook** signal; the newer one wins, so a stale hook never overrides later
+transcript activity and vice versa. An explicit end (`SessionEnd`, `SubagentStop`,
+Codex/Gemini end markers, `meta.finished`) sets `done` until new activity arrives.
+
+| Situation | status | statusDetail / waitingReason |
+|---|---|---|
+| user prompt or tool result, no reply yet | `thinking` | |
+| tool_use outstanding | `tool` | `currentTool` = most recent outstanding; `pendingTools` = count |
+| synchronous Agent/Task call whose child is still live | `tool` | "waiting on subagent: …" (never decays while the child works) |
+| `AskUserQuestion` outstanding / elicitation | `waiting_user` | reason `question` |
+| `ExitPlanMode` outstanding | `waiting_user` | reason `plan` |
+| permission prompt (hook `PermissionRequest` / `Notification` permission_prompt; Codex approval request) | `waiting_user` | reason `permission` |
+| assistant turn ended (`end_turn`, `stop_sequence`, `max_tokens`, `refusal`) | session `waiting_user`, subagent `done` | reason `turn_end` |
+| user interrupt / tool denial | `waiting_user` | reason `interrupted` |
+| last tool/API result an error, nothing since | `error` | `lastError` |
+| `waiting_user` or `error` silent for `idleAfterS` (120 s) | `idle` | reason kept |
+| `thinking` silent for 600 s / `tool` silent for 1800 s | `idle` | "no activity for …" |
+
+Without hooks a permission prompt is indistinguishable from a slow tool, so it shows
+as `tool` until the tool resolves — install the hooks to see `permission` live.
+
+### Security
+
+The server binds 127.0.0.1 and rejects requests whose `Host` is not a loopback name
+and WebSocket upgrades / hook POSTs whose `Origin` is present and not loopback.

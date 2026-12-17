@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgentWorkroom — floor</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='3' width='14' height='9' rx='1.5' fill='%2319c39a'/%3E%3Crect x='6' y='12' width='4' height='2' fill='%2319c39a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <!-- Icon sprite: 16×16 stroke icons. Status glyphs carry meaning alongside colour. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-thinking" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.6" fill="currentColor" class="d1"/><circle cx="8" cy="8" r="1.6" fill="currentColor" class="d2"/><circle cx="12.5" cy="8" r="1.6" fill="currentColor" class="d3"/></symbol>
+      <symbol id="i-tool" viewBox="0 0 16 16"><path d="M10.2 2.2a3.6 3.6 0 0 0-4.4 4.7L2 10.7a1.4 1.4 0 0 0 2 2l3.8-3.8a3.6 3.6 0 0 0 4.7-4.4L10.4 6.6 9 6.3 8.7 4.9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+      <symbol id="i-waiting_user" viewBox="0 0 16 16"><path d="M8 2a4 4 0 0 0-4 4v2.6L2.6 11h10.8L12 8.6V6a4 4 0 0 0-4-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 13a1.6 1.6 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      <symbol id="i-idle" viewBox="0 0 16 16"><path d="M12.8 10.2A5.4 5.4 0 0 1 5.8 3.2a5.4 5.4 0 1 0 7 7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+      <symbol id="i-done" viewBox="0 0 16 16"><path d="M3 8.4l3.2 3.1L13 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-error" viewBox="0 0 16 16"><path d="M8 2 1.6 13.4h12.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.4v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/></symbol>
+
+      <symbol id="t-terminal" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6l2.2 2L4 10M7.5 10.5h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="t-read" viewBox="0 0 16 16"><path d="M4 1.8h5.5L12.5 5v9.2H4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 8h4.5M6 10.5h4.5M6 5.6h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+      <symbol id="t-edit" viewBox="0 0 16 16"><path d="M10.6 2.6l2.8 2.8-7.6 7.6-3.4.6.6-3.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.2 4l2.8 2.8" stroke="currentColor" stroke-width="1.3"/></symbol>
+      <symbol id="t-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10.2l3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="t-agent" viewBox="0 0 16 16"><circle cx="4" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 4h4M4 6v3.5a2.5 2.5 0 0 0 2.5 2.5H10" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+      <symbol id="t-web" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+      <symbol id="t-mcp" viewBox="0 0 16 16"><path d="M5.5 1.8v3M10.5 1.8v3M3.6 4.8h8.8v2.6a4.4 4.4 0 0 1-8.8 0zM8 11.8v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="t-todo" viewBox="0 0 16 16"><path d="M2.5 4l1.4 1.4L6.4 3M2.5 9.5l1.4 1.4 2.5-2.4M8.5 4.5h5M8.5 10h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="t-image" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6.6" r="1.2" fill="currentColor"/><path d="M2.5 12l3.8-3.6 2.6 2.4 2-1.8 2.6 2.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+      <symbol id="t-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+      <symbol id="i-focus" viewBox="0 0 16 16"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      <symbol id="i-branch" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="4.5" cy="12.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="11.5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5.1v5.8M11.5 6.6c0 3-7 2-7 4.3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="1.5"/><rect x="13" y="2" width="9" height="9" rx="1.5"/><rect x="2" y="13" width="9" height="9" rx="1.5"/><rect x="13" y="13" width="9" height="9" rx="1.5" class="lit"/></svg>
+      <div>
+        <h1>AgentWorkroom</h1>
+        <div class="conn" id="conn" role="status" aria-live="polite"><span class="conn-dot"></span><span class="conn-text">connecting…</span></div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis">
+      <button class="kpi kpi-wait" id="kpi-wait" title="Agents waiting on you (permission, question, plan or turn ended). Click or press W to jump to the next one."><div class="kpi-label"><svg class="ic"><use href="#i-waiting_user"/></svg> Waiting on you</div><div class="kpi-val"><b id="k-wait">–</b><span class="kpi-of" id="k-wait-why"></span></div></button>
+      <div class="kpi"><div class="kpi-label">Active agents</div><div class="kpi-val"><b id="k-active">–</b><span class="kpi-of" id="k-total"></span></div></div>
+      <div class="kpi"><div class="kpi-label">Projects</div><div class="kpi-val"><b id="k-projects">–</b><span class="kpi-of" id="k-projects-of"></span></div></div>
+      <div class="kpi spark-kpi"><div class="kpi-label">Tokens / min</div><div class="kpi-val"><b id="k-tpm">–</b></div><svg class="spark" id="s-tpm" viewBox="0 0 60 18" preserveAspectRatio="none"><polyline/></svg></div>
+      <div class="kpi spark-kpi"><div class="kpi-label">Tool calls / min</div><div class="kpi-val"><b id="k-cpm">–</b></div><svg class="spark" id="s-cpm" viewBox="0 0 60 18" preserveAspectRatio="none"><polyline/></svg></div>
+      <div class="kpi"><div class="kpi-label">Cost today</div><div class="kpi-val"><b id="k-cost">–</b></div></div>
+    </div>
+    <section class="feed" id="feed" aria-label="Floor feed: latest events across all agents"><div class="feed-head"><span>Floor feed</span><span id="feed-rate"></span></div><ol id="feed-list" aria-live="off"></ol></section>
+    <button class="help-btn" id="help-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+    <div class="statusbar" id="statusbar" title="Agents by status"></div>
+  </header>
+
+  <nav class="filterbar" aria-label="Filters">
+    <label class="search"><svg class="ic"><use href="#t-search"/></svg><input id="q" type="search" placeholder="Search agents, projects, tools…  ( / )" autocomplete="off" spellcheck="false"></label>
+    <div class="chipgroup" id="vendor-chips" aria-label="Vendors"></div>
+    <div class="chipgroup" id="status-chips" aria-label="Statuses"></div>
+    <button class="chip toggle" id="hide-quiet" aria-pressed="false" title="Hide idle and done agents (H)">Hide idle &amp; done</button>
+    <button class="chip toggle" id="show-history" aria-pressed="false" title="Show agents that finished or went quiet more than an hour ago (E)">Earlier <span class="n">0</span></button>
+    <div class="spacer"></div>
+    <div class="zoomctl">
+      <button id="z-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <button id="z-fit" title="Fit floor to view (F)">Fit</button>
+      <button id="z-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    </div>
+  </nav>
+
+  <main class="viewport" id="viewport" tabindex="0" aria-label="Office floor">
+    <div class="world" id="world"></div>
+    <div class="focus-pill hidden" id="focus-pill"><svg class="ic"><use href="#i-focus"/></svg><span>Focused on</span><b id="focus-name"></b><button id="focus-clear" title="Leave focus (Esc)" aria-label="Leave focus">×</button></div>
+    <div class="empty hidden" id="empty">
+      <svg viewBox="0 0 120 80" class="empty-art" aria-hidden="true"><rect x="10" y="44" width="46" height="26" rx="3"/><rect x="64" y="44" width="46" height="26" rx="3"/><rect x="18" y="20" width="30" height="20" rx="2" class="scr"/><rect x="72" y="20" width="30" height="20" rx="2" class="scr"/></svg>
+      <h2 id="empty-title">The floor is quiet</h2>
+      <p id="empty-text">No AI coding agents are running right now. Desks appear here the moment a session starts.</p>
+    </div>
+    <div class="legend-hint" id="hint">Drag to pan · wheel to zoom · click a nameplate to focus · click a desk for detail</div>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Agent detail" aria-hidden="true">
+    <div class="drawer-inner" id="drawer-inner"></div>
+  </aside>
+
+  <div class="tooltip hidden" id="tooltip" role="tooltip"></div>
+
+  <div class="help hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-card">
+      <h2 id="help-title">Keyboard</h2>
+      <dl>
+        <dt><kbd>W</kbd></dt><dd>Jump to the next agent waiting on you</dd>
+        <dt><kbd>/</kbd></dt><dd>Search agents, projects, tools</dd>
+        <dt><kbd>Tab</kbd> <kbd>Enter</kbd></dt><dd>Move between desks, open the detail drawer</dd>
+        <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next / previous agent in the drawer</dd>
+        <dt><kbd>F</kbd></dt><dd>Fit the whole floor</dd>
+        <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom (closer zoom shows each desk's last three events)</dd>
+        <dt><kbd>H</kbd></dt><dd>Hide / show idle and done desks</dd>
+        <dt><kbd>E</kbd></dt><dd>Show / hide earlier agents (finished or quiet for over an hour)</dd>
+        <dt><kbd>P</kbd></dt><dd>Pause / resume the floor feed</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close drawer, leave focus, clear filters</dd>
+        <dt><kbd>?</kbd></dt><dd>This help</dd>
+      </dl>
+      <p class="dim">Status is shown by glyph + label + colour, never colour alone. Yellow bell = it is your move; the label says why (permission, question, plan review, your move).</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
