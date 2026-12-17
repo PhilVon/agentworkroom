@@ -265,6 +265,12 @@ class TranscriptHandler implements FileHandler {
     if (typeof r.entrypoint === "string") a.entrypoint = r.entrypoint;
     if (typeof r.permissionMode === "string") a.permissionMode = r.permissionMode;
 
+    const held = (rec.x as R).turnEndHeld;
+    if (held && (r.type === "user" || r.type === "system" || (r.type === "assistant" && r.message?.id !== held.mid))) {
+      (rec.x as R).turnEndHeld = undefined;
+      s.event(rec, "turn_end", held.summary, held.ts);
+    }
+
     switch (r.type) {
       case "user":
         this.onUser(rec, r, ts);
@@ -480,7 +486,21 @@ class TranscriptHandler implements FileHandler {
     } else if (stop === "end_turn" || stop === "stop_sequence" || stop === "max_tokens" || stop === "refusal") {
       if (sawToolUse) return;
       const detail = stop === "max_tokens" ? "hit max output tokens" : stop === "refusal" ? "refused" : undefined;
-      s.turnEnd(rec, ts, detail ?? "turn ended", detail);
+      const summary = detail ?? "turn ended";
+      // One API message is written as several records (one per content block), each
+      // carrying the same stop_reason. Status is (re)applied for every one of them, but
+      // the turn_end *event* is logged once per message: after its text when there is
+      // text, held back while only thinking has been seen (flushed by the next record).
+      const x = rec.x as R;
+      const mid = typeof msg.id === "string" ? msg.id : undefined;
+      const onlyThinking = Array.isArray(msg.content) && msg.content.length > 0 &&
+        msg.content.every((b: R) => b?.type === "thinking" || b?.type === "redacted_thinking");
+      const seen = mid !== undefined && x.turnEndMsg === mid;
+      let emit = !seen && !onlyThinking;
+      if (!seen) x.turnEndMsg = mid;
+      if (!seen && onlyThinking) x.turnEndHeld = { mid, summary, ts };
+      else if (seen && !onlyThinking && x.turnEndHeld?.mid === mid) { x.turnEndHeld = undefined; emit = true; }
+      s.turnEnd(rec, ts, summary, detail, emit);
     } else s.touch(rec, ts);
   }
 }

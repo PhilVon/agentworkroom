@@ -644,9 +644,9 @@ export class Store extends EventEmitter {
   }
 
   /** Model finished its turn. Sessions wait for the human; subagents are done. */
-  turnEnd(rec: AgentRec, ts: string, summary = "turn ended", detail?: string): void {
+  turnEnd(rec: AgentRec, ts: string, summary = "turn ended", detail?: string, emit = true): void {
     rec.pending.clear();
-    this.event(rec, "turn_end", summary, ts);
+    if (emit) this.event(rec, "turn_end", summary, ts);
     this.touch(rec, ts);
     if (rec.a.kind === "subagent") this.setStatus(rec, "done", ts, { detail: detail ?? "final answer returned" });
     else this.setStatus(rec, "waiting_user", ts, { detail: detail ?? "turn ended", reason: "turn_end" });

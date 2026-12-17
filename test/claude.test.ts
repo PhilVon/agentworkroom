@@ -193,3 +193,26 @@ test("cost today = cumulative cost-state delta since the first record of the loc
   assert.equal(a.costDay, new Date().toDateString());
   assert.equal(store.stats().costUSDToday, 3);
 });
+
+test("one API message split across records logs a single turn_end, after its text", () => {
+  const think = { type: "thinking", thinking: "", signature: "sig" };
+  feed(SESSION_FILE, [
+    cl.user("hi"),
+    cl.assistant("msg_1", [think], "end_turn"),
+    { type: "tools-used", tools: [], sessionId: SID }, // bookkeeping between blocks must not flush
+    cl.assistant("msg_1", [cl.text("done")], "end_turn"),
+  ]);
+  const a = store.get(`claude:${SID}`)!.a;
+  assert.equal(a.status, "waiting_user");
+  const kinds = store.detail(a.id)!.events.map((e) => e.kind).filter((k) => k === "text" || k === "turn_end");
+  assert.deepEqual(kinds, ["text", "turn_end"]);
+});
+
+test("a thinking-only end_turn still logs its turn_end once the next turn starts", () => {
+  const h = feed(SESSION_FILE, [cl.user("hi"), cl.assistant("msg_1", [{ type: "thinking", thinking: "", signature: "s" }], "end_turn")]);
+  const a = store.get(`claude:${SID}`)!.a;
+  assert.equal(a.status, "waiting_user");
+  h.onRecord!(cl.user("next"));
+  const ends = store.detail(a.id)!.events.filter((e) => e.kind === "turn_end");
+  assert.equal(ends.length, 1);
+});
